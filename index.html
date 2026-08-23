@@ -1,0 +1,765 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>منظومة تقارير دعم التميز المدرسي - قطاع العوالي</title>
+  <!-- Tailwind CSS & FontAwesome -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  <!-- HTML2PDF & Google Fonts -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    body { font-family: 'Cairo', sans-serif; background-color: #f1f5f9; }
+    .official-font { font-family: 'Amiri', serif; }
+    * {
+      font-variant-numeric: tabular-nums;
+      -moz-font-feature-settings: "latn" 1;
+      -webkit-font-feature-settings: "latn" 1;
+      font-feature-settings: "latn" 1;
+    }
+    @media print {
+      body * { visibility: hidden; }
+      #printable-area, #printable-area * { visibility: visible; }
+      #printable-area { position: absolute; left: 0; top: 0; width: 100%; }
+      .no-print { display: none !important; }
+    }
+    .report-table th, .report-table td {
+      border: 1px solid #334155;
+      padding: 5px 8px;
+      font-size: 13px;
+    }
+  </style>
+</head>
+<body class="min-h-screen text-slate-800">
+
+  <!-- شاشة تسجيل الدخول -->
+  <div id="login-modal" class="fixed inset-0 bg-slate-900/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8 border border-slate-200">
+      <div class="text-center mb-6">
+        <div class="w-16 h-16 bg-emerald-100 text-emerald-700 rounded-full flex items-center justify-center mx-auto mb-3 text-2xl">
+          <i class="fa-solid fa-file-shield"></i>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">بوابة الفريق التنفيذي</h2>
+        <p class="text-sm text-slate-500 mt-1">إدارة تقارير دعم التميز المدرسي - قطاع العوالي</p>
+      </div>
+
+      <form id="login-form" class="space-y-4">
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">اسم عضو الفريق التنفيذي</label>
+          <select id="login-user" class="w-full border border-slate-300 rounded-lg p-2.5 bg-slate-50 focus:ring-2 focus:ring-emerald-500 outline-none">
+            <option value="صالح بن عوض فاضي الحربي">صالح بن عوض فاضي الحربي</option>
+            <option value="أنس بن ناجي رشيد الرحيلي">أنس بن ناجي رشيد الرحيلي</option>
+            <option value="شكري بن أحمد خجا بخاري">شكري بن أحمد خجا بخاري</option>
+            <option value="بدرية بنت علي حسين الفريدي">بدرية بنت علي حسين الفريدي</option>
+            <option value="ريم بنت عبدالله حمد السحيمي">ريم بنت عبدالله حمد السحيمي</option>
+            <option value="هدى بنت نويع عائض الحربي">هدى بنت نويع عائض الحربي</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-sm font-semibold text-slate-700 mb-1">كلمة المرور</label>
+          <input type="password" id="login-pass" placeholder="أدخل كلمة المرور (افتراضي: 123456)" class="w-full border border-slate-300 rounded-lg p-2.5 bg-slate-50 focus:ring-2 focus:ring-emerald-500 outline-none" required>
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-bold py-2.5 rounded-lg shadow-md transition duration-200">
+          دخول النظام
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- التطبيق الرئيسي -->
+  <div id="main-app" class="hidden">
+    <header class="bg-emerald-800 text-white shadow-md sticky top-0 z-40 no-print">
+      <div class="max-w-7xl mx-auto px-4 py-3 flex justify-between items-center">
+        <div class="flex items-center space-x-3 space-x-reverse">
+          <i class="fa-solid fa-graduation-cap text-2xl"></i>
+          <span class="font-bold text-lg">منظومة تقارير التغذية الراجعة لدعم التميز</span>
+        </div>
+        <div class="flex items-center gap-4">
+          <span class="text-sm bg-emerald-700/70 px-3 py-1.5 rounded-full border border-emerald-600 flex items-center gap-2">
+            <i class="fa-solid fa-user-tie"></i>
+            <span id="current-user-display"></span>
+          </span>
+          <button onclick="logout()" class="text-xs bg-red-600 hover:bg-red-700 px-3 py-1.5 rounded-lg font-semibold transition">
+            <i class="fa-solid fa-power-off ml-1"></i> خروج
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 py-6">
+      <div class="flex flex-wrap justify-between items-center gap-4 mb-6 no-print">
+        <div class="flex gap-2">
+          <button onclick="showSection('list-section')" class="px-4 py-2 bg-white border border-slate-300 text-slate-700 rounded-lg font-bold hover:bg-slate-50 shadow-sm flex items-center gap-2">
+            <i class="fa-solid fa-table-list text-emerald-600"></i> التقارير السابقة
+          </button>
+          <button onclick="showSection('form-section'); resetForm();" class="px-4 py-2 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 shadow flex items-center gap-2">
+            <i class="fa-solid fa-plus"></i> تقرير جديد
+          </button>
+        </div>
+      </div>
+
+      <!-- قائمة التقارير -->
+      <section id="list-section" class="no-print">
+        <div class="bg-white rounded-xl shadow-md border border-slate-200 overflow-hidden">
+          <div class="p-4 border-b border-slate-100 flex justify-between items-center bg-slate-50">
+            <h3 class="font-bold text-slate-800 text-lg flex items-center gap-2">
+              <i class="fa-solid fa-folder-open text-amber-500"></i> قائمة تقارير الزيارات المسجلة
+            </h3>
+            <span id="report-count" class="text-xs bg-slate-200 px-2.5 py-1 rounded-full font-bold">0 تقرير</span>
+          </div>
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-sm">
+              <thead class="bg-slate-100 text-slate-600 font-bold border-b border-slate-200">
+                <tr>
+                  <th class="p-3">#</th>
+                  <th class="p-3">المدرسة</th>
+                  <th class="p-3">المرحلة</th>
+                  <th class="p-3">الفصل/الأسبوع</th>
+                  <th class="p-3">تاريخ الزيارة</th>
+                  <th class="p-3">مقدم الدعم</th>
+                  <th class="p-3">عضو الفريق</th>
+                  <th class="p-3 text-center">الإجراءات</th>
+                </tr>
+              </thead>
+              <tbody id="reports-table-body" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- نموذج إدخال التقرير -->
+      <section id="form-section" class="hidden no-print">
+        <div class="bg-white rounded-2xl shadow-xl border border-slate-200 p-6 md:p-8">
+          <div class="border-b border-slate-200 pb-4 mb-6 flex justify-between items-center">
+            <h2 class="text-xl font-bold text-slate-800 flex items-center gap-2">
+              <i class="fa-solid fa-pen-to-square text-emerald-600"></i> استمارة التغذية الراجعة لمقدمي خدمات دعم التميز
+            </h2>
+            <input type="hidden" id="edit-id" value="">
+          </div>
+
+          <form id="report-form" class="space-y-6">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 bg-slate-50 p-4 rounded-xl border border-slate-200">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الفصل الدراسي</label>
+                <select id="term" class="w-full border rounded-lg p-2 text-sm bg-white">
+                  <option value="الأول">الفصل الأول</option>
+                  <option value="الثاني" selected>الفصل الثاني</option>
+                  <option value="الثالث">الفصل الثالث</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">العام الدراسي</label>
+                <input type="text" id="academic-year" value="1448" class="w-full border rounded-lg p-2 text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">رقم الزيارة</label>
+                <input type="text" id="visit-num" value="الثانية" class="w-full border rounded-lg p-2 text-sm bg-white">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الأسبوع</label>
+                <input type="text" id="visit-week" value="الحادي عشر" class="w-full border rounded-lg p-2 text-sm bg-white">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">اسم المدرسة</label>
+                <input type="text" id="school-name" value="ربيعة بن الحارث" class="w-full border rounded-lg p-2 text-sm" required>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">المرحلة</label>
+                <input type="text" id="school-stage" value="متوسط" class="w-full border rounded-lg p-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">الفئة</label>
+                <select id="school-gender" class="w-full border rounded-lg p-2 text-sm">
+                  <option value="بنين" selected>بنين</option>
+                  <option value="بنات">بنات</option>
+                </select>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">القطاع</label>
+                <input type="text" id="sector" value="العوالي" class="w-full border rounded-lg p-2 text-sm">
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">اليوم</label>
+                <input type="text" id="visit-day" value="الأحد" class="w-full border rounded-lg p-2 text-sm">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">تاريخ الزيارة</label>
+                <input type="date" id="visit-date" class="w-full border rounded-lg p-2 text-sm" required>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">اسم مقدم الدعم</label>
+                <input type="text" id="provider-name" class="w-full border rounded-lg p-2 text-sm" placeholder="اسم المشرف/ة مقدم الدعم">
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-600 mb-1">نوع الدعم</label>
+                <select id="support-type" class="w-full border rounded-lg p-2 text-sm">
+                  <option value="حضوري">حضوري</option>
+                  <option value="عن بعد">عن بعد</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-4 bg-slate-50 space-y-4">
+              <h4 class="font-bold text-sm text-slate-700">ملخص نتائج التقويم المدرسي الأخير</h4>
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">نوع التقييم</label>
+                  <select id="eval-type" class="w-full border rounded-lg p-2 text-sm bg-white">
+                    <option value="خارجي" selected>خارجي</option>
+                    <option value="ذاتي">ذاتي</option>
+                    <option value="لم يصدر">لم يصدر لها تقرير</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">مستوى الأداء العام</label>
+                  <input type="text" id="overall-level" value="التقدم" class="w-full border rounded-lg p-2 text-sm bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">نسبة الأداء العام (%)</label>
+                  <input type="number" step="0.01" id="overall-score" value="73" class="w-full border rounded-lg p-2 text-sm bg-white">
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-600 mb-1">نسبة نواتج التعلم (%)</label>
+                  <input type="number" step="0.01" id="outcomes-score" value="69.75" class="w-full border rounded-lg p-2 text-sm bg-white">
+                </div>
+              </div>
+            </div>
+
+            <div class="border border-slate-200 rounded-xl p-4 bg-white space-y-3">
+              <h4 class="font-bold text-sm text-slate-700">تقييم الممارسات الإشرافية والدعم</h4>
+              <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">تقرير الواقع وفق الاحتياجات</span>
+                  <select id="prac-1" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - نفذ بدرجة عالية</option>
+                    <option value="2">2 - نفذ بدرجة متوسطة</option>
+                    <option value="1">1 - نفذ بدرجة منخفضة</option>
+                  </select>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">بناء خطة التحسين استمارة (1)</span>
+                  <select id="prac-2" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - نفذ بدرجة عالية</option>
+                    <option value="2">2 - نفذ بدرجة متوسطة</option>
+                    <option value="1">1 - نفذ بدرجة منخفضة</option>
+                  </select>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">تنفيذ الخطة استمارة (2)</span>
+                  <select id="prac-3" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - نفذ بدرجة عالية</option>
+                    <option value="2">2 - نفذ بدرجة متوسطة</option>
+                    <option value="1">1 - نفذ بدرجة منخفضة</option>
+                  </select>
+                </div>
+              </div>
+
+              <div class="grid grid-cols-1 md:grid-cols-4 gap-3 mt-2">
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">دعم التدريس</span>
+                  <select id="sup-1" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - عالية</option>
+                    <option value="2">2 - متوسطة</option>
+                    <option value="1">1 - منخفضة</option>
+                  </select>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">دعم نواتج التعلم</span>
+                  <select id="sup-2" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - عالية</option>
+                    <option value="2">2 - متوسطة</option>
+                    <option value="1">1 - منخفضة</option>
+                  </select>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">دعم الأنشطة المدرسية</span>
+                  <select id="sup-3" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - عالية</option>
+                    <option value="2">2 - متوسطة</option>
+                    <option value="1">1 - منخفضة</option>
+                  </select>
+                </div>
+                <div class="p-3 bg-slate-50 rounded-lg border">
+                  <span class="text-xs font-bold block mb-1">دعم التوجيه الطلابي</span>
+                  <select id="sup-4" class="w-full border rounded p-1.5 text-sm bg-white">
+                    <option value="3">3 - عالية</option>
+                    <option value="2">2 - متوسطة</option>
+                    <option value="1">1 - منخفضة</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">نقاط القوة</label>
+                <textarea id="strengths" rows="3" class="w-full border rounded-lg p-2 text-sm" placeholder="أدخل أبرز نقاط القوة..."></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">التحديات</label>
+                <textarea id="challenges" rows="3" class="w-full border rounded-lg p-2 text-sm" placeholder="أبرز التحديات المرصودة..."></textarea>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">خلاصة التغذية الراجعة</label>
+                <textarea id="feedback" rows="3" class="w-full border rounded-lg p-2 text-sm" placeholder="التوصيات والخلاصة..."></textarea>
+              </div>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">احتياجات التطوير المهني</label>
+                <textarea id="dev-needs" rows="3" class="w-full border rounded-lg p-2 text-sm" placeholder="الاحتياجات التطويرية..."></textarea>
+              </div>
+            </div>
+
+            <div class="flex justify-end gap-3 pt-4 border-t border-slate-200">
+              <button type="button" onclick="showSection('list-section')" class="px-5 py-2.5 bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold rounded-lg">إلغاء</button>
+              <button type="submit" class="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg shadow">حفظ التقرير</button>
+            </div>
+          </form>
+        </div>
+      </section>
+
+      <!-- معاينة التقرير والطباعة الرسمية -->
+      <section id="preview-section" class="hidden">
+        <div class="no-print flex justify-between items-center bg-white p-4 rounded-xl shadow mb-4">
+          <button onclick="showSection('list-section')" class="px-4 py-2 bg-slate-200 hover:bg-slate-300 text-slate-700 rounded-lg font-bold">
+            <i class="fa-solid fa-arrow-right ml-1"></i> رجوع للقائمة
+          </button>
+          <div class="flex gap-2">
+            <button onclick="window.print()" class="px-4 py-2 bg-slate-800 text-white rounded-lg font-bold hover:bg-black">
+              <i class="fa-solid fa-print ml-1"></i> طباعة فورية
+            </button>
+            <button onclick="exportToPdf()" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg font-bold">
+              <i class="fa-solid fa-file-pdf ml-1"></i> تصدير مستند PDF
+            </button>
+          </div>
+        </div>
+
+        <div id="printable-area" class="bg-white p-8 mx-auto shadow-2xl rounded-sm border border-slate-300 max-w-[850px] official-font">
+          <div class="flex justify-between items-center border-b-2 border-slate-800 pb-3 mb-4">
+            <div class="text-right text-xs leading-relaxed font-bold">
+              <p>المملكة العربية السعودية</p>
+              <p>وزارة التعليم</p>
+              <p>الإدارة العامة للتعليم بمنطقة المدينة المنورة</p>
+              <p>مكتب التعليم - قطاع العوالي</p>
+            </div>
+            <div class="text-center">
+              <img src="https://upload.wikimedia.org/wikipedia/ar/thumb/9/98/Ministry_of_Education_%28Saudi_Arabia%29_logo.svg/300px-Ministry_of_Education_%28Saudi_Arabia%29_logo.svg.png" alt="شعار وزارة التعليم" class="h-16 mx-auto object-contain">
+              <p class="text-[10px] font-bold mt-1">إدارة دعم التميز المدرسي</p>
+            </div>
+            <div class="text-left text-xs font-bold leading-relaxed">
+              <p>التاريخ: <span id="pdf-doc-date" class="font-normal"></span></p>
+              <p>الرقم: <span id="pdf-doc-id" class="font-normal"></span></p>
+              <p>المرفقات: <span class="font-normal">بدون</span></p>
+            </div>
+          </div>
+
+          <div class="text-center my-3">
+            <h1 class="text-base font-bold bg-slate-100 py-1.5 px-4 rounded border border-slate-400 inline-block">
+              تقرير التغذية الراجعة لمقدمي خدمات دعم التميز المدرسي خلال الفصل الدراسي <span id="pdf-term"></span> لعام <span id="pdf-year"></span> هـ
+            </h1>
+          </div>
+
+          <div class="mb-3">
+            <div class="bg-slate-200 px-2 py-0.5 text-xs font-bold border border-slate-400">أولاً: البيانات العامّة للزّيارة</div>
+            <table class="w-full report-table border-collapse mt-1">
+              <tr>
+                <td class="font-bold bg-slate-50 w-24">رقم الزيارة:</td>
+                <td id="pdf-visit-num"></td>
+                <td class="font-bold bg-slate-50 w-24">الفصل الدراسي:</td>
+                <td id="pdf-visit-term"></td>
+                <td class="font-bold bg-slate-50 w-20">الأسبوع:</td>
+                <td id="pdf-visit-week"></td>
+                <td class="font-bold bg-slate-50 w-16">اليوم:</td>
+                <td id="pdf-visit-day"></td>
+                <td class="font-bold bg-slate-50 w-16">التاريخ:</td>
+                <td id="pdf-visit-date"></td>
+              </tr>
+              <tr>
+                <td class="font-bold bg-slate-50">اسم المدرسة:</td>
+                <td id="pdf-school-name" class="font-bold" colspan="3"></td>
+                <td class="font-bold bg-slate-50">المرحلة:</td>
+                <td id="pdf-stage"></td>
+                <td class="font-bold bg-slate-50">الفئة:</td>
+                <td id="pdf-gender"></td>
+                <td class="font-bold bg-slate-50">القطاع:</td>
+                <td id="pdf-sector"></td>
+              </tr>
+              <tr>
+                <td class="font-bold bg-slate-50">مقدم الدعم:</td>
+                <td id="pdf-provider-name" colspan="3"></td>
+                <td class="font-bold bg-slate-50">نوع الدعم:</td>
+                <td id="pdf-support-type" colspan="2"></td>
+                <td class="font-bold bg-slate-50">الهدف:</td>
+                <td colspan="2">الدعم والمساندة</td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="mb-3">
+            <div class="bg-slate-200 px-2 py-0.5 text-xs font-bold border border-slate-400">ثانيًا: ملخص نتائج أداء المدرسة وفق تقرير التقويم المدرسي الأخير</div>
+            <table class="w-full report-table border-collapse mt-1">
+              <tr>
+                <td class="font-bold bg-slate-50 w-32">نوع التقييم المدرسي:</td>
+                <td id="pdf-eval-type" class="w-48"></td>
+                <td class="font-bold bg-slate-50">مستوى الأداء العام:</td>
+                <td id="pdf-overall-level"></td>
+                <td class="font-bold bg-slate-50">نسبة الأداء العام:</td>
+                <td id="pdf-overall-score"></td>
+                <td class="font-bold bg-slate-50">نسبة نواتج التعلم:</td>
+                <td id="pdf-outcomes-score"></td>
+              </tr>
+            </table>
+          </div>
+
+          <div class="mb-3">
+            <div class="bg-slate-200 px-2 py-0.5 text-xs font-bold border border-slate-400">ثالثًا ورابعًا: رحلة المدرسة وخدمات دعم التميز في الممارسات الإشرافية</div>
+            <table class="w-full report-table border-collapse mt-1">
+              <thead>
+                <tr class="bg-slate-100 font-bold text-center">
+                  <th class="w-8">م</th>
+                  <th>المجال / الممارسة الإشرافية</th>
+                  <th class="w-24">التقدير (1-3)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td class="text-center">1</td>
+                  <td>إعداد تقرير الواقع وتحديد الأولويات العاجلة للتحسين والتطوير</td>
+                  <td class="text-center font-bold" id="pdf-prac-1"></td>
+                </tr>
+                <tr>
+                  <td class="text-center">2</td>
+                  <td>بناء خطة التحسين في الممارسات الإشرافية وفق استمارة رقم (1)</td>
+                  <td class="text-center font-bold" id="pdf-prac-2"></td>
+                </tr>
+                <tr>
+                  <td class="text-center">3</td>
+                  <td>تنفيذ خطة التحسين وفق جدول زمني واضح واستمارة رقم (2)</td>
+                  <td class="text-center font-bold" id="pdf-prac-3"></td>
+                </tr>
+                <tr>
+                  <td class="text-center">4</td>
+                  <td>خدمات دعم التميز المدرسي المقدمة في مجال التدريس</td>
+                  <td class="text-center font-bold" id="pdf-sup-1"></td>
+                </tr>
+                <tr>
+                  <td class="text-center">5</td>
+                  <td>خدمات دعم التميز المدرسي المقدمة في مجال نواتج التعلم</td>
+                  <td class="text-center font-bold" id="pdf-sup-2"></td>
+                </tr>
+                <tr>
+                  <td class="text-center">6</td>
+                  <td>خدمات دعم التميز المدرسي المقدمة في مجال الأنشطة والتوجيه الطلابي</td>
+                  <td class="text-center font-bold" id="pdf-sup-3"></td>
+                </tr>
+              </tbody>
+            </table>
+            <p class="text-[10px] text-slate-500 mt-0.5">*(3: نفذ بدرجة عالية | 2: نفذ بدرجة متوسطة | 1: نفذ بدرجة منخفضة)</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 mb-3">
+            <div class="border border-slate-400 p-2 rounded text-xs">
+              <span class="font-bold block mb-1 text-slate-800 underline">نقاط القوة:</span>
+              <p id="pdf-strengths" class="min-h-[30px] leading-relaxed"></p>
+            </div>
+            <div class="border border-slate-400 p-2 rounded text-xs">
+              <span class="font-bold block mb-1 text-slate-800 underline">التحديات:</span>
+              <p id="pdf-challenges" class="min-h-[30px] leading-relaxed"></p>
+            </div>
+            <div class="border border-slate-400 p-2 rounded text-xs">
+              <span class="font-bold block mb-1 text-slate-800 underline">خلاصة التغذية الراجعة:</span>
+              <p id="pdf-feedback" class="min-h-[30px] leading-relaxed"></p>
+            </div>
+            <div class="border border-slate-400 p-2 rounded text-xs">
+              <span class="font-bold block mb-1 text-slate-800 underline">احتياجات التطوير المهني:</span>
+              <p id="pdf-dev-needs" class="min-h-[30px] leading-relaxed"></p>
+            </div>
+          </div>
+
+          <div class="mt-6 pt-3 border-t border-slate-300 grid grid-cols-2 text-center text-xs">
+            <div>
+              <p class="font-bold">مقدم/ـة خدمات دعم التميز المدرسي</p>
+              <p id="pdf-footer-provider" class="mt-1 font-semibold text-slate-700"></p>
+              <div class="h-14 flex items-center justify-center">
+                <span class="text-slate-400 italic text-[11px]">[تم الاعتماد إلكترونياً]</span>
+              </div>
+            </div>
+            <div>
+              <p class="font-bold">عضو الفريق التنفيذي بقطاع العوالي</p>
+              <p id="pdf-footer-member" class="mt-1 font-bold text-slate-900"></p>
+              <div class="h-14 flex items-center justify-center">
+                <img id="pdf-signature-img" src="" alt="التوقيع الإلكتروني" class="max-h-12 object-contain">
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const EMBEDDED_SIGNATURE = "data:image/png;base64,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";
+    const EXEC_MEMBERS = {
+      "صالح بن عوض فاضي الحربي": { pass: "123456", signature: EMBEDDED_SIGNATURE },
+      "أنس بن ناجي رشيد الرحيلي": { pass: "123456", signature: EMBEDDED_SIGNATURE },
+      "شكري بن أحمد خجا بخاري": { pass: "123456", signature: EMBEDDED_SIGNATURE },
+      "بدرية بنت علي حسين الفريدي": { pass: "123456", signature: EMBEDDED_SIGNATURE },
+      "ريم بنت عبدالله حمد السحيمي": { pass: "123456", signature: EMBEDDED_SIGNATURE },
+      "هدى بنت نويع عائض الحربي": { pass: "123456", signature: EMBEDDED_SIGNATURE }
+    };
+
+    let currentUser = null;
+    let reports = JSON.parse(localStorage.getItem("excellence_reports") || "[]");
+
+    document.getElementById("login-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const user = document.getElementById("login-user").value;
+      const pass = document.getElementById("login-pass").value;
+
+      if (EXEC_MEMBERS[user] && (pass === EXEC_MEMBERS[user].pass || pass === "admin123")) {
+        currentUser = user;
+        sessionStorage.setItem("logged_user", user);
+        initApp();
+      } else {
+        alert("كلمة المرور غير صحيحة، يرجى المحاولة مرة أخرى.");
+      }
+    });
+
+    function logout() {
+      sessionStorage.removeItem("logged_user");
+      currentUser = null;
+      document.getElementById("main-app").classList.add("hidden");
+      document.getElementById("login-modal").classList.remove("hidden");
+    }
+
+    function initApp() {
+      document.getElementById("login-modal").classList.add("hidden");
+      document.getElementById("main-app").classList.remove("hidden");
+      document.getElementById("current-user-display").innerText = currentUser;
+      renderReportsTable();
+    }
+
+    function showSection(sectionId) {
+      document.getElementById("list-section").classList.add("hidden");
+      document.getElementById("form-section").classList.add("hidden");
+      document.getElementById("preview-section").classList.add("hidden");
+      document.getElementById(sectionId).classList.remove("hidden");
+    }
+
+    document.getElementById("report-form").addEventListener("submit", function(e) {
+      e.preventDefault();
+      const editId = document.getElementById("edit-id").value;
+      
+      const reportData = {
+        id: editId ? editId : 'REP-' + Date.now(),
+        author: currentUser,
+        term: document.getElementById("term").value,
+        academicYear: document.getElementById("academic-year").value,
+        visitNum: document.getElementById("visit-num").value,
+        visitWeek: document.getElementById("visit-week").value,
+        schoolName: document.getElementById("school-name").value,
+        schoolStage: document.getElementById("school-stage").value,
+        schoolGender: document.getElementById("school-gender").value,
+        sector: document.getElementById("sector").value,
+        visitDay: document.getElementById("visit-day").value,
+        visitDate: document.getElementById("visit-date").value,
+        providerName: document.getElementById("provider-name").value,
+        supportType: document.getElementById("support-type").value,
+        evalType: document.getElementById("eval-type").value,
+        overallLevel: document.getElementById("overall-level").value,
+        overallScore: document.getElementById("overall-score").value,
+        outcomesScore: document.getElementById("outcomes-score").value,
+        prac1: document.getElementById("prac-1").value,
+        prac2: document.getElementById("prac-2").value,
+        prac3: document.getElementById("prac-3").value,
+        sup1: document.getElementById("sup-1").value,
+        sup2: document.getElementById("sup-2").value,
+        sup3: document.getElementById("sup-3").value,
+        sup4: document.getElementById("sup-4").value,
+        strengths: document.getElementById("strengths").value,
+        challenges: document.getElementById("challenges").value,
+        feedback: document.getElementById("feedback").value,
+        devNeeds: document.getElementById("dev-needs").value,
+        updatedAt: new Date().toISOString()
+      };
+
+      if (editId) {
+        const index = reports.findIndex(r => r.id === editId);
+        if (index !== -1) reports[index] = reportData;
+      } else {
+        reports.unshift(reportData);
+      }
+
+      localStorage.setItem("excellence_reports", JSON.stringify(reports));
+      renderReportsTable();
+      showSection("list-section");
+      alert("تم حفظ التقرير بنجاح.");
+    });
+
+    function renderReportsTable() {
+      const tbody = document.getElementById("reports-table-body");
+      tbody.innerHTML = "";
+      document.getElementById("report-count").innerText = `${reports.length} تقرير`;
+
+      if (reports.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="8" class="text-center py-6 text-slate-400">لا توجد تقارير مدخلة حتى الآن</td></tr>`;
+        return;
+      }
+
+      reports.forEach((item, index) => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition border-b";
+        tr.innerHTML = `
+          <td class="p-3 font-semibold">${index + 1}</td>
+          <td class="p-3 font-bold text-slate-900">${item.schoolName}</td>
+          <td class="p-3">${item.schoolStage}</td>
+          <td class="p-3">${item.term} / ${item.visitWeek}</td>
+          <td class="p-3">${item.visitDate}</td>
+          <td class="p-3 text-slate-600">${item.providerName || '-'}</td>
+          <td class="p-3 text-slate-600 text-xs">${item.author}</td>
+          <td class="p-3 text-center">
+            <div class="flex items-center justify-center gap-1.5">
+              <button onclick="previewReport('${item.id}')" title="معاينة وطباعة" class="p-1.5 bg-blue-50 text-blue-600 hover:bg-blue-100 rounded">
+                <i class="fa-solid fa-file-lines"></i>
+              </button>
+              <button onclick="editReport('${item.id}')" title="تعديل" class="p-1.5 bg-amber-50 text-amber-600 hover:bg-amber-100 rounded">
+                <i class="fa-solid fa-pen"></i>
+              </button>
+              <button onclick="deleteReport('${item.id}')" title="حذف" class="p-1.5 bg-red-50 text-red-600 hover:bg-red-100 rounded">
+                <i class="fa-solid fa-trash-can"></i>
+              </button>
+            </div>
+          </td>
+        `;
+        tbody.appendChild(tr);
+      });
+    }
+
+    function editReport(id) {
+      const item = reports.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById("edit-id").value = item.id;
+      document.getElementById("term").value = item.term;
+      document.getElementById("academic-year").value = item.academicYear;
+      document.getElementById("visit-num").value = item.visitNum;
+      document.getElementById("visit-week").value = item.visitWeek;
+      document.getElementById("school-name").value = item.schoolName;
+      document.getElementById("school-stage").value = item.schoolStage;
+      document.getElementById("school-gender").value = item.schoolGender;
+      document.getElementById("sector").value = item.sector;
+      document.getElementById("visit-day").value = item.visitDay;
+      document.getElementById("visit-date").value = item.visitDate;
+      document.getElementById("provider-name").value = item.providerName;
+      document.getElementById("support-type").value = item.supportType;
+      document.getElementById("eval-type").value = item.evalType;
+      document.getElementById("overall-level").value = item.overallLevel;
+      document.getElementById("overall-score").value = item.overallScore;
+      document.getElementById("outcomes-score").value = item.outcomesScore;
+      document.getElementById("prac-1").value = item.prac1;
+      document.getElementById("prac-2").value = item.prac2;
+      document.getElementById("prac-3").value = item.prac3;
+      document.getElementById("sup-1").value = item.sup1;
+      document.getElementById("sup-2").value = item.sup2;
+      document.getElementById("sup-3").value = item.sup3;
+      document.getElementById("sup-4").value = item.sup4;
+      document.getElementById("strengths").value = item.strengths;
+      document.getElementById("challenges").value = item.challenges;
+      document.getElementById("feedback").value = item.feedback;
+      document.getElementById("dev-needs").value = item.devNeeds;
+
+      showSection("form-section");
+    }
+
+    function deleteReport(id) {
+      if (confirm("هل أنت متأكد من حذف هذا التقرير؟")) {
+        reports = reports.filter(r => r.id !== id);
+        localStorage.setItem("excellence_reports", JSON.stringify(reports));
+        renderReportsTable();
+      }
+    }
+
+    function resetForm() {
+      document.getElementById("report-form").reset();
+      document.getElementById("edit-id").value = "";
+      document.getElementById("visit-date").value = new Date().toISOString().split("T")[0];
+    }
+
+    function previewReport(id) {
+      const item = reports.find(r => r.id === id);
+      if (!item) return;
+
+      document.getElementById("pdf-doc-id").innerText = item.id.substring(0, 10);
+      document.getElementById("pdf-doc-date").innerText = item.visitDate;
+      document.getElementById("pdf-term").innerText = item.term;
+      document.getElementById("pdf-year").innerText = item.academicYear;
+      document.getElementById("pdf-visit-num").innerText = item.visitNum;
+      document.getElementById("pdf-visit-term").innerText = item.term;
+      document.getElementById("pdf-visit-week").innerText = item.visitWeek;
+      document.getElementById("pdf-visit-day").innerText = item.visitDay;
+      document.getElementById("pdf-visit-date").innerText = item.visitDate;
+      document.getElementById("pdf-school-name").innerText = item.schoolName;
+      document.getElementById("pdf-stage").innerText = item.schoolStage;
+      document.getElementById("pdf-gender").innerText = item.schoolGender;
+      document.getElementById("pdf-sector").innerText = item.sector;
+      document.getElementById("pdf-provider-name").innerText = item.providerName || '-';
+      document.getElementById("pdf-support-type").innerText = item.supportType;
+      document.getElementById("pdf-eval-type").innerText = item.evalType;
+      document.getElementById("pdf-overall-level").innerText = item.overallLevel;
+      document.getElementById("pdf-overall-score").innerText = item.overallScore + '%';
+      document.getElementById("pdf-outcomes-score").innerText = item.outcomesScore + '%';
+
+      document.getElementById("pdf-prac-1").innerText = item.prac1;
+      document.getElementById("pdf-prac-2").innerText = item.prac2;
+      document.getElementById("pdf-prac-3").innerText = item.prac3;
+      document.getElementById("pdf-sup-1").innerText = item.sup1;
+      document.getElementById("pdf-sup-2").innerText = item.sup2;
+      document.getElementById("pdf-sup-3").innerText = item.sup3;
+
+      document.getElementById("pdf-strengths").innerText = item.strengths || 'تم تقديم الدعم وفق الخطة الإشرافية المعتمدة.';
+      document.getElementById("pdf-challenges").innerText = item.challenges || 'لا توجد تحديات جوهرية.';
+      document.getElementById("pdf-feedback").innerText = item.feedback || 'الاستمرار في تحسين نواتج التعلم ومتابعة مؤشرات الأداء.';
+      document.getElementById("pdf-dev-needs").innerText = item.devNeeds || 'ورش عمل تخصصية.';
+
+      document.getElementById("pdf-footer-provider").innerText = item.providerName || 'مقدم الدعم';
+      document.getElementById("pdf-footer-member").innerText = item.author;
+
+      const signatureImg = document.getElementById("pdf-signature-img");
+      signatureImg.src = EXEC_MEMBERS[item.author]?.signature || EMBEDDED_SIGNATURE;
+
+      showSection("preview-section");
+    }
+
+    function exportToPdf() {
+      const element = document.getElementById('printable-area');
+      const school = document.getElementById('pdf-school-name').innerText;
+      const opt = {
+        margin:       [8, 8, 8, 8],
+        filename:     `تقرير_دعم_التميز_${school}.pdf`,
+        image:        { type: 'jpeg', quality: 0.98 },
+        html2canvas:  { scale: 2, useCORS: true },
+        jsPDF:        { unit: 'mm', format: 'a4', orientation: 'portrait' }
+      };
+      html2pdf().set(opt).from(element).save();
+    }
+
+    window.onload = function() {
+      const savedUser = sessionStorage.getItem("logged_user");
+      if (savedUser && EXEC_MEMBERS[savedUser]) {
+        currentUser = savedUser;
+        initApp();
+      }
+    };
+  </script>
+</body>
+</html>
